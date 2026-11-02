@@ -28,6 +28,7 @@ export const TextInput = React.forwardRef<
   RNTextInput,
   React.ComponentProps<typeof RNTextInput> & { className?: string }
 >((props, ref) => cssElement(RNTextInput, { ...props, ref }, { className: "style" }));
+TextInput.displayName = "TextInput";
 
 export const ScrollView = React.forwardRef<
   RNScrollView,
@@ -39,6 +40,7 @@ export const ScrollView = React.forwardRef<
   className: "style",
   contentContainerClassName: "contentContainerStyle",
 }));
+ScrollView.displayName = "ScrollView";
 
 export const Link = (props: React.ComponentProps<typeof RouterLink> & { className?: string }) =>
   cssElement(RouterLink, props, { className: "style" });
