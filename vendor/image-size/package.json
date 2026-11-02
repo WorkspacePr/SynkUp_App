@@ -1,0 +1,11 @@
+{
+  "name": "image-size",
+  "version": "2.0.4",
+  "private": true,
+  "description": "Legacy CommonJS export adapter for patched image-size 2.0.4 in Expo SDK 54 Metro",
+  "license": "MIT",
+  "main": "index.cjs",
+  "dependencies": {
+    "image-size-upstream": "npm:image-size@2.0.4"
+  }
+}

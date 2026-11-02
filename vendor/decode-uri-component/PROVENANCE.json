@@ -1,0 +1,7 @@
+{
+  "upstream": "https://registry.npmjs.org/decode-uri-component/-/decode-uri-component-0.5.1.tgz",
+  "version": "0.5.1",
+  "sourceSHA256": "6a86ac891edf15c5efa0841ebb31935e3669d58b98318b57d7b08a4530317cb0",
+  "commonJS_SHA256": "e82696ecdf0ee2c25bd90169cc7915e552d2ccb82a5006c55bc17aecdb55b919",
+  "change": "Only export default function was converted to module.exports = function; decoding algorithm and MIT license retained."
+}
