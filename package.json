@@ -3,7 +3,7 @@
   "main": "expo-router/entry",
   "version": "1.0.0",
   "scripts": {
-    "start": "node init && node ./scripts/start-expo.cjs",
+    "start": "node ./scripts/start-expo.cjs",
     "reset-project": "node ./scripts/reset-project.js",
     "android": "node ./scripts/start-expo.cjs --android",
     "ios": "node ./scripts/start-expo.cjs --ios",
