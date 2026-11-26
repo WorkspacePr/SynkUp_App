@@ -1,76 +1,52 @@
-import type { AttendanceRecord } from "@/src/data/mock";
-import { attendanceRecords, currentUser, sessions } from "@/src/data/mock";
+import type { AttendanceRecord, Session } from "@/src/data/mock";
+import { ApiError, apiRequest } from "@/src/services/api/client";
+import { tokenStore } from "@/src/services/auth/token-store";
 
-export type ScanFailure =
-  | "expired"
-  | "not_started"
-  | "closed"
-  | "duplicate"
-  | "invalid_qr"
-  | "wrong_org"
-  | "ineligible"
-  | "network"
-  | "server_error";
+export type ScanFailure = "expired" | "not_started" | "closed" | "duplicate" | "invalid_qr" | "wrong_org" | "ineligible" | "network" | "server_error" | "idempotency_conflict";
+export type ScanResponse = { status: "success"; record: AttendanceRecord } | { status: ScanFailure; existingRecordId?: string };
+export type Dashboard = { server_time: string; active_sessions: Session[]; upcoming_sessions: Session[]; recently_ended_session: Session | null; latest_record: AttendanceRecord | null };
+type ApiRecord = Omit<AttendanceRecord, "confirmedAt"> & { confirmedAt: string | null };
+type Page = { results: ApiRecord[]; next: string | null };
+const normalizeRecord = (record: ApiRecord): AttendanceRecord => ({ ...record, confirmedAt: record.confirmedAt ?? "" });
 
-export type ScanResponse =
-  | { status: "success"; record: AttendanceRecord }
-  | { status: ScanFailure; existingRecordId?: string };
-
-const resultsByKey = new Map<string, ScanResponse>();
-const transientAttempts = new Map<string, number>();
-
-function statusFromPayload(payload: string): ScanFailure | "success" {
-  const statuses: Array<ScanFailure | "success"> = [
-    "expired", "not_started", "closed", "duplicate", "invalid_qr",
-    "wrong_org", "ineligible", "network", "server_error", "success",
-  ];
-  return statuses.find((status) => payload.toLowerCase().includes(status)) ?? "success";
+async function authorized<T>(path: string, init: RequestInit = {}): Promise<T> {
+  const tokens = await tokenStore.get();
+  if (!tokens) throw new ApiError("Your session has expired. Please sign in again.", 401);
+  return apiRequest<T>(path, { ...init, headers: { Authorization: `Bearer ${tokens.access}`, ...init.headers } });
 }
+
+export const memberApi = {
+  dashboard: () => authorized<Dashboard>("/api/member/dashboard/"),
+  attendance: async () => {
+    const records: AttendanceRecord[] = [];
+    for (let page = 1; page <= 20; page++) {
+      const result = await authorized<Page>(`/api/member/attendance/?page=${page}&page_size=100`);
+      records.push(...result.results.map(normalizeRecord));
+      if (!result.next) break;
+    }
+    return records;
+  },
+  record: async (id: string) => normalizeRecord(await authorized<ApiRecord>(`/api/member/attendance/${encodeURIComponent(id)}/`)),
+  organisation: () => authorized<{ name: string; code: string; supportEmail: string | null }>("/api/member/organisation/"),
+  preferences: () => authorized<{ session_alerts_enabled: boolean }>("/api/member/preferences/"),
+  updatePreferences: (enabled: boolean) => authorized<{ session_alerts_enabled: boolean }>("/api/member/preferences/", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ session_alerts_enabled: enabled }) }),
+};
 
 export async function verifyAttendance(payload: string, idempotencyKey: string): Promise<ScanResponse> {
-  const previous = resultsByKey.get(idempotencyKey);
-  if (previous && previous.status !== "network" && previous.status !== "server_error") return previous;
-
-  await new Promise((resolve) => setTimeout(resolve, 850));
-  let status = statusFromPayload(payload);
-  if (status === "network" || status === "server_error") {
-    const attempts = transientAttempts.get(idempotencyKey) ?? 0;
-    transientAttempts.set(idempotencyKey, attempts + 1);
-    if (attempts > 0) status = "success";
+  try {
+    const result = await authorized<ScanResponse>("/api/member/attendance/scan/", { method: "POST", headers: { "Content-Type": "application/json", "Idempotency-Key": idempotencyKey }, body: JSON.stringify({ payload }) });
+    return result.status === "success" ? { ...result, record: normalizeRecord(result.record) } : result;
+  } catch (error) {
+    if (error instanceof ApiError) {
+      if (error.status === 0 || error.status === 503 || error.status === 429) return { status: error.status === 0 ? "network" : "server_error" };
+      const code = error.code?.toLowerCase();
+      const failures: ScanFailure[] = ["expired", "not_started", "closed", "duplicate", "invalid_qr", "wrong_org", "ineligible", "idempotency_conflict"];
+      if (code && failures.includes(code as ScanFailure)) return { status: code as ScanFailure, existingRecordId: error.existingRecordId };
+    }
+    throw error;
   }
-
-  if (status === "duplicate") {
-    const response: ScanResponse = { status, existingRecordId: attendanceRecords[0].id };
-    resultsByKey.set(idempotencyKey, response);
-    return response;
-  }
-
-  if (status !== "success") {
-    const response: ScanResponse = { status };
-    resultsByKey.set(idempotencyKey, response);
-    return response;
-  }
-
-  const session = sessions[0];
-  const record: AttendanceRecord = {
-    id: `ATT-${idempotencyKey.slice(-16).toUpperCase()}`,
-    sessionId: session.id,
-    sessionName: session.name,
-    audience: session.audience,
-    confirmedAt: new Date().toISOString(),
-    status: "Present",
-    manager: session.manager,
-    organisation: currentUser.organisation,
-  };
-  const response: ScanResponse = { status: "success", record };
-  resultsByKey.set(idempotencyKey, response);
-  return response;
 }
 
-export function createIdempotencyKey(payload: string) {
-  let hash = 0;
-  for (let index = 0; index < payload.length; index += 1) {
-    hash = (hash * 31 + payload.charCodeAt(index)) >>> 0;
-  }
-  return `scan-${currentUser.identifier}-${hash.toString(16)}`;
+export function createIdempotencyKey() {
+  return `scan-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 12)}`;
 }

@@ -18,7 +18,7 @@ export default function RootLayout() {
       <AppErrorBoundary>
         <AuthProvider>
         <MemberProvider>
-          <Stack initialRouteName="index" screenOptions={{ headerShown: false, animation: reducedMotion ? "none" : "fade" }}>
+          <Stack screenOptions={{ headerShown: false, animation: reducedMotion ? "none" : "fade" }}>
             <Stack.Screen name="index" />
             <Stack.Screen name="sign-in" />
             <Stack.Screen name="account-restricted" options={{ headerShown: true, title: "Account access", headerBackVisible: false }} />

@@ -1,6 +1,8 @@
 import NetInfo from "@react-native-community/netinfo";
 import { createContext, use, useEffect, useMemo, useState } from "react";
-import { attendanceRecords, sessions as sourceSessions, type AttendanceRecord, type Session } from "@/src/data/mock";
+import type { AttendanceRecord, Session } from "@/src/data/mock";
+import { memberApi } from "@/src/services/attendance";
+import { useAuth } from "@/src/state/auth-context";
 import { logger } from "@/src/services/logger";
 import { storage } from "@/src/utils/storage";
 import { getSessionState } from "@/src/utils/session";
@@ -17,6 +19,7 @@ type MemberState = {
   isOnline: boolean;
   isRefreshing: boolean;
   isHydrated: boolean;
+  error: string;
   notificationsEnabled: boolean;
   activeSession?: Session;
   sessionAlertVisible: boolean;
@@ -32,7 +35,10 @@ type MemberState = {
 const MemberContext = createContext<MemberState | null>(null);
 
 export function MemberProvider({ children }: { children: React.ReactNode }) {
-  const [records, setRecords] = useState(() => storage.get("synkup.records", attendanceRecords));
+  const { member } = useAuth();
+  const [records, setRecords] = useState<AttendanceRecord[]>([]);
+  const [sessions, setSessions] = useState<Session[]>([]);
+  const [error, setError] = useState("");
   const [isOnline, setIsOnline] = useState(true);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [isHydrated] = useState(true);
@@ -48,19 +54,28 @@ export function MemberProvider({ children }: { children: React.ReactNode }) {
     const timer = setInterval(() => setNow(Date.now()), 30000);
     return () => clearInterval(timer);
   }, []);
-  useEffect(() => storage.set("synkup.records", records), [records]);
   useEffect(() => storage.set("synkup.notifications", notificationsEnabled), [notificationsEnabled]);
   useEffect(() => storage.set("synkup.dismissed-sessions", dismissedSessionIds), [dismissedSessionIds]);
   useEffect(() => storage.set("synkup.history-filters", historyFilters), [historyFilters]);
 
-  const activeSession = sourceSessions.find((session) => getSessionState(session, now) === "active");
+  const activeSession = sessions.find((session) => getSessionState(session, now) === "active");
+
+  useEffect(() => {
+    if (member) void refresh();
+  }, [member]);
 
   async function refresh() {
     setIsRefreshing(true);
     try {
-      await new Promise((resolve) => setTimeout(resolve, 650));
-      setNow(Date.now());
+      const [dashboard, attendance, preferences] = await Promise.all([memberApi.dashboard(), memberApi.attendance(), memberApi.preferences()]);
+      setSessions([...dashboard.active_sessions, ...dashboard.upcoming_sessions, ...(dashboard.recently_ended_session ? [dashboard.recently_ended_session] : [])]);
+      setRecords(attendance);
+      setNotifications(preferences.session_alerts_enabled);
+      setNow(Date.parse(dashboard.server_time) || Date.now());
+      setError("");
       logger.info("member_data_refreshed");
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "Unable to refresh attendance.");
     } finally {
       setIsRefreshing(false);
     }
@@ -72,6 +87,10 @@ export function MemberProvider({ children }: { children: React.ReactNode }) {
 
   function setNotificationsEnabled(enabled: boolean) {
     setNotifications(enabled);
+    void memberApi.updatePreferences(enabled).catch((reason) => {
+      setNotifications(!enabled);
+      setError(reason instanceof Error ? reason.message : "Unable to update alerts.");
+    });
   }
 
   function dismissSessionAlert() {
@@ -83,8 +102,9 @@ export function MemberProvider({ children }: { children: React.ReactNode }) {
   }
 
   const value = useMemo(() => ({
-    records,
-    sessions: sourceSessions,
+    records: member ? records : [],
+    sessions: member ? sessions : [],
+    error,
     now,
     isOnline,
     isRefreshing,
@@ -99,7 +119,7 @@ export function MemberProvider({ children }: { children: React.ReactNode }) {
     dismissSessionAlert,
     setHistoryFilters,
     clearHistoryFilters: () => setFilters(DEFAULT_FILTERS),
-  }), [records, now, isOnline, isRefreshing, isHydrated, notificationsEnabled, activeSession, dismissedSessionIds, historyFilters]);
+  }), [member, records, sessions, error, now, isOnline, isRefreshing, isHydrated, notificationsEnabled, activeSession, dismissedSessionIds, historyFilters, dismissSessionAlert]);
 
   return <MemberContext value={value}>{children}</MemberContext>;
 }

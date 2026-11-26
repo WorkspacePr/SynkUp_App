@@ -60,7 +60,7 @@ export function RecordCard({
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`${record.sessionName}, ${record.status}, ${formatDateTime(record.confirmedAt)}`}
+      accessibilityLabel={`${record.sessionName}, ${record.status}, ${record.confirmedAt ? formatDateTime(record.confirmedAt) : "Not confirmed"}`}
       onPress={() =>
         router.push({ pathname: "/attendance/[id]", params: { id: record.id } })
       }
@@ -82,7 +82,7 @@ export function RecordCard({
           <HighlightedTitle value={record.sessionName} query={highlightQuery} />
         </View>
         <Text className="mt-1.5 text-sm text-slate-500">
-          {formatDateTime(record.confirmedAt)}
+          {record.confirmedAt ? formatDateTime(record.confirmedAt) : "Not confirmed"}
         </Text>
       </View>
       <Text className={`text-xs font-bold ${status.text}`}>

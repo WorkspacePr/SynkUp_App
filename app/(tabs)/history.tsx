@@ -10,7 +10,7 @@ import { Pressable, Text, TextInput, View } from "@/src/tw";
 const PAGE_SIZE = 8;
 
 export default function HistoryScreen() {
-  const { records, historyFilters, setHistoryFilters, clearHistoryFilters } =
+  const { records, now, historyFilters, setHistoryFilters, clearHistoryFilters } =
     useMember();
   const { fontScale } = useWindowDimensions();
   const largeText = fontScale >= 1.6;
@@ -25,7 +25,7 @@ export default function HistoryScreen() {
         const matchesStatus =
           historyFilters.status === "All" ||
           record.status === historyFilters.status;
-        const age = Date.now() - new Date(record.confirmedAt).getTime();
+        const age = record.confirmedAt ? now - new Date(record.confirmedAt).getTime() : 0;
         const limit =
           historyFilters.date === "30 days"
             ? 30
@@ -34,13 +34,13 @@ export default function HistoryScreen() {
               : Infinity;
         return matchesQuery && matchesStatus && age <= limit * 86400000;
       }),
-    [records, historyFilters],
+    [records, historyFilters, now],
   );
 
   const visible = filtered.slice(0, page * PAGE_SIZE);
   const sections = Object.entries(
     visible.reduce<Record<string, typeof visible>>((result, record) => {
-      const label = monthLabel(record.confirmedAt);
+      const label = record.confirmedAt ? monthLabel(record.confirmedAt) : "Unconfirmed";
       result[label] = [...(result[label] ?? []), record];
       return result;
     }, {}),
@@ -202,7 +202,7 @@ export default function HistoryScreen() {
                 Load more records
               </Text>
             </Pressable>
-          ) : null
+          ) : undefined
         }
       />
     </View>

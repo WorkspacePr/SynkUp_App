@@ -1,5 +1,5 @@
-import { router, useNavigation } from "expo-router";
-import { useEffect, useMemo, useState } from "react";
+import { router, usePreventRemove } from "expo-router";
+import { useMemo, useState } from "react";
 import { Alert } from "react-native";
 import { Button } from "@/src/components/ui/button";
 import { FormField } from "@/src/components/ui/form-field";
@@ -9,7 +9,7 @@ import { memberAuth } from "@/src/services/auth/member-auth";
 import { tokenStore } from "@/src/services/auth/token-store";
 
 export default function ChangePasswordScreen() {
-  const navigation = useNavigation();
+  const [discarding, setDiscarding] = useState(false);
   const [current, setCurrent] = useState("");
   const [next, setNext] = useState("");
   const [confirm, setConfirm] = useState("");
@@ -38,14 +38,12 @@ export default function ChangePasswordScreen() {
     finally { setLoading(false); }
   }
 
-  useEffect(() => navigation.addListener("beforeRemove", (event) => {
-    if (!dirty) return;
-    event.preventDefault();
+  usePreventRemove(dirty && !discarding, ({ repeat }) => {
     Alert.alert("Discard password changes?", "Your entered password fields will be cleared.", [
       { text: "Keep editing", style: "cancel" },
-      { text: "Discard", style: "destructive", onPress: () => navigation.dispatch(event.data.action) },
+      { text: "Discard", style: "destructive", onPress: () => { setDiscarding(true); repeat(); } },
     ]);
-  }), [navigation, dirty]);
+  });
 
   if (validated) {
     return (

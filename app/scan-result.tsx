@@ -11,7 +11,7 @@ import { useMember } from "@/src/state/member-context";
 import { formatDateTime } from "@/src/utils/date";
 import { ScrollView, Text, View } from "@/src/tw";
 
-const failures: Record<ScanFailure, { title: string; message: string; icon: React.ComponentProps<typeof Ionicons>["name"] }> = {
+const failures: Partial<Record<ScanFailure, { title: string; message: string; icon: React.ComponentProps<typeof Ionicons>["name"] }>> & { invalid_qr: { title: string; message: string; icon: React.ComponentProps<typeof Ionicons>["name"] } } = {
   expired: { title: "This QR code has expired", message: "Ask the session manager to display the current code, then scan again.", icon: "time-outline" },
   not_started: { title: "This session hasn’t started", message: "Wait for the manager to open attendance, then scan the current code.", icon: "hourglass-outline" },
   closed: { title: "This session has ended", message: "Attendance is no longer being accepted. Contact the session manager if you need help.", icon: "lock-closed-outline" },
@@ -25,11 +25,11 @@ const failures: Record<ScanFailure, { title: string; message: string; icon: Reac
 
 export default function ScanResultScreen() {
   const params = useLocalSearchParams<{ status?: string; payload?: string; key?: string; recordId?: string }>();
-  const [status, setStatus] = useState(params.status ?? "success");
+  const [status, setStatus] = useState(params.status ?? "server_error");
   const [loading, setLoading] = useState(false);
   const { records, addRecord, isOnline } = useMember();
   const success = status === "success";
-  const failure = success ? null : failures[status as ScanFailure] ?? failures.invalid_qr;
+  const failure = success ? null : failures[status as keyof typeof failures] ?? failures.invalid_qr;
   const record = params.recordId ? records.find((item) => item.id === params.recordId) : undefined;
   const canRetry = status === "network" || status === "server_error";
   const reducedMotion = useReducedMotion();

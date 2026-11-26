@@ -26,7 +26,7 @@ export const memberAuth = {
     jsonPost<{ message: string }>(`${endpoint}/forgot-password/`, { email, organization_hint }),
   login: (organization_identifier: string, login_identifier: string, password: string, remember = false) =>
     jsonPost<AuthenticatedMember>(`${endpoint}/login/`, { organization_identifier, login_identifier, password, remember }),
-  logout: (accessToken: string) => jsonPost<{ message: string }>(`${endpoint}/logout/`, undefined, accessToken),
+  logout: (accessToken: string, refreshToken: string) => jsonPost<{ message: string }>(`${endpoint}/logout/`, { refresh: refreshToken }, accessToken),
   me: (accessToken: string) => apiRequest<AuthenticatedMember>(`${endpoint}/me/`, { headers: { Authorization: `Bearer ${accessToken}` } }),
   refresh: (refresh: string) => jsonPost<AuthTokens>(`${endpoint}/refresh/`, { refresh }),
   register: (token: string, password?: string, password_confirm?: string) =>

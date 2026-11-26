@@ -7,7 +7,8 @@ import { RefreshControl, useWindowDimensions } from "react-native";
 import Animated, { FadeInDown } from "react-native-reanimated";
 import { RecordCard } from "@/src/components/attendance/record-card";
 import { HomeSkeleton } from "@/src/components/ui/skeleton";
-import { currentUser, type Session } from "@/src/data/mock";
+import type { Session } from "@/src/data/mock";
+import { useAuth } from "@/src/state/auth-context";
 import { useReducedMotion } from "@/src/hooks/use-reduced-motion";
 import { useMember } from "@/src/state/member-context";
 import { formatTime } from "@/src/utils/date";
@@ -37,8 +38,10 @@ function greetingFor(date: Date) {
 }
 
 export default function HomeScreen() {
+  const { member } = useAuth();
   const {
     records,
+    error,
     sessions,
     now,
     isOnline,
@@ -91,7 +94,7 @@ export default function HomeScreen() {
           </View>
           <View>
             <Text className="text-sm font-semibold text-slate-500">{greetingFor(new Date(now))}</Text>
-            <Text accessibilityRole="header" className="text-2xl font-bold text-secondary">{currentUser.firstName}</Text>
+            <Text accessibilityRole="header" className="text-2xl font-bold text-secondary">{member?.user.first_name ?? "there"}</Text>
           </View>
         </View>
         <View accessibilityLabel={isOnline ? "Online" : "Offline"} className={`h-11 w-11 items-center justify-center rounded-full ${isOnline ? "bg-brand-50" : "bg-red-50"}`}>
@@ -105,6 +108,7 @@ export default function HomeScreen() {
           <Text className="flex-1 text-sm leading-5 text-white">Attendance needs an internet connection. Reconnect before scanning.</Text>
         </View>
       ) : null}
+      {error ? <Text accessibilityRole="alert" className="text-sm font-semibold text-red-700">{error}</Text> : null}
 
       {notificationsEnabled && activeSession && sessionAlertVisible ? (
         <Animated.View entering={reducedMotion ? undefined : FadeInDown.duration(250)} accessibilityRole="alert" className="flex-row items-center gap-3 rounded-control border border-brand-100 bg-brand-50 p-4">

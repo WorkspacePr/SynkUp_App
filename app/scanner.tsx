@@ -25,11 +25,11 @@ export default function ScannerScreen() {
   async function processPayload(payload: string) {
     if (processing) return;
     if (!isOnline) {
-      router.replace({ pathname: "/scan-result", params: { status: "network", payload, key: createIdempotencyKey(payload) } });
+      router.replace({ pathname: "/scan-result", params: { status: "network", payload, key: createIdempotencyKey() } });
       return;
     }
 
-    const key = createIdempotencyKey(payload);
+    const key = createIdempotencyKey();
     setProcessing(true);
     try {
       const result = await verifyAttendance(payload, key);
@@ -113,15 +113,6 @@ export default function ScannerScreen() {
             {processing ? "Verifying securely…" : "Position the QR code inside the frame"}
           </Text>
         </View>
-        {__DEV__ && !processing ? (
-          <Pressable
-            accessibilityRole="button"
-            onPress={() => void processPayload("synkup://attendance?status=success&session=CSC401")}
-            className="min-h-12 items-center justify-center rounded-control bg-white/15"
-          >
-            <Text className="text-sm font-bold text-white">Try demo scan</Text>
-          </Pressable>
-        ) : null}
       </View>
     </View>
   );

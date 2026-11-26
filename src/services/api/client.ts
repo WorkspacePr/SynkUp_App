@@ -1,7 +1,7 @@
 const rawBaseUrl = process.env.EXPO_PUBLIC_API_URL?.trim();
 
 export class ApiError extends Error {
-  constructor(message: string, readonly status: number, readonly code?: string, readonly accessStatus?: string) {
+  constructor(message: string, readonly status: number, readonly code?: string, readonly accessStatus?: string, readonly existingRecordId?: string) {
     super(message);
     this.name = "ApiError";
   }
@@ -33,7 +33,7 @@ export async function apiRequest<T>(path: string, init: RequestInit = {}): Promi
       : typeof body?.detail === "string"
         ? body.detail
         : "Your request could not be completed. Please try again.";
-    throw new ApiError(message, response.status, typeof body?.code === "string" ? body.code : undefined, typeof body?.access_status === "string" ? body.access_status : undefined);
+    throw new ApiError(message, response.status, typeof body?.code === "string" ? body.code : typeof body?.status === "string" ? body.status : undefined, typeof body?.access_status === "string" ? body.access_status : undefined, typeof body?.existingRecordId === "string" ? body.existingRecordId : undefined);
   }
   return body as T;
 }

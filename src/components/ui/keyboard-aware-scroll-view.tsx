@@ -7,7 +7,7 @@ import {
 } from "react";
 import {
   findNodeHandle,
-  type ScrollView as NativeScrollView,
+  type ScrollViewInstance,
   type TextInput as NativeTextInput,
 } from "react-native";
 import { ScrollView } from "@/src/tw";
@@ -22,7 +22,7 @@ export function KeyboardAwareScrollView({
   children,
   ...props
 }: PropsWithChildren<ScrollProps>) {
-  const scrollRef = useRef<NativeScrollView>(null);
+  const scrollRef = useRef<ScrollViewInstance>(null);
 
   const revealInput = useCallback((input: NativeTextInput | null) => {
     if (!input) return;

@@ -31,7 +31,7 @@ export const TextInput = React.forwardRef<
 TextInput.displayName = "TextInput";
 
 export const ScrollView = React.forwardRef<
-  RNScrollView,
+  React.ComponentRef<typeof RNScrollView>,
   React.ComponentProps<typeof RNScrollView> & {
     className?: string;
     contentContainerClassName?: string;

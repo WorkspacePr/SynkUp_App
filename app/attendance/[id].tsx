@@ -1,5 +1,8 @@
 import { Ionicons } from "@expo/vector-icons";
 import { router, useLocalSearchParams } from "expo-router";
+import { useEffect, useState } from "react";
+import type { AttendanceRecord } from "@/src/data/mock";
+import { memberApi } from "@/src/services/attendance";
 import { Pressable, ScrollView, Text, View } from "@/src/tw";
 import { useMember } from "@/src/state/member-context";
 import { formatDateTime } from "@/src/utils/date";
@@ -16,12 +19,20 @@ function Row({ label, value, selectable = false }: { label: string; value: strin
 export default function AttendanceDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { records } = useMember();
-  const record = records.find((item) => item.id === id);
+  const [detail, setDetail] = useState<AttendanceRecord | null>(null);
+  const [loading, setLoading] = useState(true);
+  useEffect(() => {
+    if (!id) return;
+    let active = true;
+    void memberApi.record(id).then((value) => { if (active) setDetail(value); }).catch(() => {}).finally(() => { if (active) setLoading(false); });
+    return () => { active = false; };
+  }, [id]);
+  const record = detail ?? records.find((item) => item.id === id);
 
   if (!record) {
     return (
       <View className="flex-1 items-center justify-center bg-canvas px-6">
-        <Text className="text-xl font-bold text-secondary">Record not found</Text>
+        <Text className="text-xl font-bold text-secondary">{loading ? "Loading record…" : "Record not found"}</Text>
         <Pressable
           accessibilityRole="button"
           onPress={() => router.replace("/(tabs)/history")}
@@ -52,7 +63,7 @@ export default function AttendanceDetailScreen() {
       <View className="rounded-card border border-line bg-white px-5">
         <Row label="Session" value={record.sessionName} />
         <Row label="Audience" value={record.audience} />
-        <Row label="Confirmed" value={formatDateTime(record.confirmedAt)} />
+        <Row label="Confirmed" value={record.confirmedAt ? formatDateTime(record.confirmedAt) : "Not confirmed"} />
         <Row label="Status" value={record.status} />
         <Row label="Session manager" value={record.manager} />
         <Row label="Organisation" value={record.organisation} />

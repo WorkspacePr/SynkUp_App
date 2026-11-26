@@ -2,6 +2,7 @@ import { createContext, use, useCallback, useEffect, useMemo, useState } from "r
 import type { AuthenticatedMember } from "@/src/services/auth/member-auth";
 import { memberAuth } from "@/src/services/auth/member-auth";
 import { tokenStore } from "@/src/services/auth/token-store";
+import { ApiError } from "@/src/services/api/client";
 
 type AuthState = {
   member: AuthenticatedMember | null;
@@ -21,8 +22,17 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       try {
         const tokens = await tokenStore.get();
         if (!tokens) return;
-        const current = await memberAuth.me(tokens.access);
-        setMember({ ...current, tokens });
+        try {
+          const current = await memberAuth.me(tokens.access);
+          setMember({ ...current, tokens });
+        } catch (reason) {
+          if (!(reason instanceof ApiError) || reason.status !== 401) throw reason;
+          const renewed = await memberAuth.refresh(tokens.refresh);
+          const nextTokens = { access: renewed.access, refresh: renewed.refresh ?? tokens.refresh };
+          await tokenStore.set(nextTokens);
+          const current = await memberAuth.me(nextTokens.access);
+          setMember({ ...current, tokens: nextTokens });
+        }
       } catch {
         await tokenStore.clear();
       } finally {
@@ -47,14 +57,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const signOut = useCallback(async () => {
     const tokens = await tokenStore.get();
     try {
-      if (tokens) await memberAuth.logout(tokens.access);
+      if (tokens) await memberAuth.logout(tokens.access, tokens.refresh);
     } finally {
       await tokenStore.clear();
       setMember(null);
     }
   }, []);
 
-  const value = useMemo(() => ({ member, isHydrated, completeLogin, refreshMember, signOut }), [member, isHydrated]);
+  const value = useMemo(() => ({ member, isHydrated, completeLogin, refreshMember, signOut }), [member, isHydrated, completeLogin, refreshMember, signOut]);
   return <AuthContext value={value}>{children}</AuthContext>;
 }
 
