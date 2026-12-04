@@ -5,6 +5,7 @@ import { tokenStore } from "@/src/services/auth/token-store";
 export type ScanFailure = "expired" | "not_started" | "closed" | "duplicate" | "invalid_qr" | "wrong_org" | "ineligible" | "network" | "server_error" | "idempotency_conflict";
 export type ScanResponse = { status: "success"; record: AttendanceRecord } | { status: ScanFailure; existingRecordId?: string };
 export type Dashboard = { server_time: string; active_sessions: Session[]; upcoming_sessions: Session[]; recently_ended_session: Session | null; latest_record: AttendanceRecord | null };
+export type OrganisationInfo = { name: string; code?: string; supportEmail?: string | null; units?: { id: number; name: string }[]; audiences?: { id: number; name: string }[] };
 type ApiRecord = Omit<AttendanceRecord, "confirmedAt"> & { confirmedAt: string | null };
 type Page = { results: ApiRecord[]; next: string | null };
 const normalizeRecord = (record: ApiRecord): AttendanceRecord => ({ ...record, confirmedAt: record.confirmedAt ?? "" });
@@ -27,7 +28,7 @@ export const memberApi = {
     return records;
   },
   record: async (id: string) => normalizeRecord(await authorized<ApiRecord>(`/api/member/attendance/${encodeURIComponent(id)}/`)),
-  organisation: () => authorized<{ name: string; code: string; supportEmail: string | null }>("/api/member/organisation/"),
+  organisation: () => authorized<OrganisationInfo>("/api/member/organisation/"),
   preferences: () => authorized<{ session_alerts_enabled: boolean }>("/api/member/preferences/"),
   updatePreferences: (enabled: boolean) => authorized<{ session_alerts_enabled: boolean }>("/api/member/preferences/", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ session_alerts_enabled: enabled }) }),
 };

@@ -1,5 +1,12 @@
 import NetInfo from "@react-native-community/netinfo";
-import { createContext, use, useEffect, useMemo, useState } from "react";
+import {
+  createContext,
+  use,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import type { AttendanceRecord, Session } from "@/src/data/mock";
 import { memberApi } from "@/src/services/attendance";
 import { useAuth } from "@/src/state/auth-context";
@@ -9,8 +16,16 @@ import { getSessionState } from "@/src/utils/session";
 
 export type HistoryStatusFilter = "All" | "Present" | "Late" | "Absent";
 export type HistoryDateFilter = "All time" | "30 days" | "90 days";
-export type HistoryFilters = { query: string; status: HistoryStatusFilter; date: HistoryDateFilter };
-const DEFAULT_FILTERS: HistoryFilters = { query: "", status: "All", date: "All time" };
+export type HistoryFilters = {
+  query: string;
+  status: HistoryStatusFilter;
+  date: HistoryDateFilter;
+};
+const DEFAULT_FILTERS: HistoryFilters = {
+  query: "",
+  status: "All",
+  date: "All time",
+};
 
 type MemberState = {
   records: AttendanceRecord[];
@@ -42,84 +57,169 @@ export function MemberProvider({ children }: { children: React.ReactNode }) {
   const [isOnline, setIsOnline] = useState(true);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [isHydrated] = useState(true);
-  const [notificationsEnabled, setNotifications] = useState(() => storage.get("synkup.notifications", true));
-  const [dismissedSessionIds, setDismissedSessionIds] = useState<string[]>(() => storage.get("synkup.dismissed-sessions", []));
-  const [historyFilters, setFilters] = useState<HistoryFilters>(() => storage.get("synkup.history-filters", DEFAULT_FILTERS));
+  const [notificationsEnabled, setNotifications] = useState(() =>
+    storage.get("synkup.notifications", true),
+  );
+  const [dismissedSessionIds, setDismissedSessionIds] = useState<string[]>(() =>
+    storage.get("synkup.dismissed-sessions", []),
+  );
+  const [historyFilters, setFilters] = useState<HistoryFilters>(() =>
+    storage.get("synkup.history-filters", DEFAULT_FILTERS),
+  );
   const [now, setNow] = useState(Date.now());
+  const refreshing = useRef(false);
 
-  useEffect(() => NetInfo.addEventListener((state) => {
-    setIsOnline(Boolean(state.isConnected && state.isInternetReachable !== false));
-  }), []);
+  useEffect(
+    () =>
+      NetInfo.addEventListener((state) => {
+        setIsOnline(
+          Boolean(state.isConnected && state.isInternetReachable !== false),
+        );
+      }),
+    [],
+  );
   useEffect(() => {
     const timer = setInterval(() => setNow(Date.now()), 30000);
     return () => clearInterval(timer);
   }, []);
-  useEffect(() => storage.set("synkup.notifications", notificationsEnabled), [notificationsEnabled]);
-  useEffect(() => storage.set("synkup.dismissed-sessions", dismissedSessionIds), [dismissedSessionIds]);
-  useEffect(() => storage.set("synkup.history-filters", historyFilters), [historyFilters]);
+  useEffect(
+    () => storage.set("synkup.notifications", notificationsEnabled),
+    [notificationsEnabled],
+  );
+  useEffect(
+    () => storage.set("synkup.dismissed-sessions", dismissedSessionIds),
+    [dismissedSessionIds],
+  );
+  useEffect(
+    () => storage.set("synkup.history-filters", historyFilters),
+    [historyFilters],
+  );
 
-  const activeSession = sessions.find((session) => getSessionState(session, now) === "active");
+  const activeSession = sessions.find(
+    (session) => getSessionState(session, now) === "active",
+  );
 
   useEffect(() => {
     if (member) void refresh();
   }, [member]);
 
   async function refresh() {
+    if (refreshing.current) return;
+    refreshing.current = true;
     setIsRefreshing(true);
     try {
-      const [dashboard, attendance, preferences] = await Promise.all([memberApi.dashboard(), memberApi.attendance(), memberApi.preferences()]);
-      setSessions([...dashboard.active_sessions, ...dashboard.upcoming_sessions, ...(dashboard.recently_ended_session ? [dashboard.recently_ended_session] : [])]);
-      setRecords(attendance);
-      setNotifications(preferences.session_alerts_enabled);
-      setNow(Date.parse(dashboard.server_time) || Date.now());
-      setError("");
+      const [dashboardResult, attendanceResult, preferencesResult] =
+        await Promise.allSettled([
+          memberApi.dashboard(),
+          memberApi.attendance(),
+          memberApi.preferences(),
+        ]);
+      if (dashboardResult.status === "fulfilled") {
+        const dashboard = dashboardResult.value;
+        setSessions([
+          ...(dashboard.active_sessions ?? []).map((session) => ({
+            ...session,
+            state: "active" as const,
+          })),
+          ...(dashboard.upcoming_sessions ?? []).map((session) => ({
+            ...session,
+            state: "upcoming" as const,
+          })),
+          ...(dashboard.recently_ended_session
+            ? [{ ...dashboard.recently_ended_session, state: "ended" as const }]
+            : []),
+        ]);
+        setNow(Date.parse(dashboard.server_time) || Date.now());
+        setError("");
+      } else {
+        const reason = dashboardResult.reason;
+        setError(
+          reason instanceof Error ? reason.message : "Unable to load sessions.",
+        );
+      }
+      if (attendanceResult.status === "fulfilled")
+        setRecords((current) => {
+          const fetched = attendanceResult.value;
+          return [...current.filter((record) => !fetched.some((item) => String(item.sessionId) === String(record.sessionId))), ...fetched];
+        });
+      if (preferencesResult.status === "fulfilled")
+        setNotifications(preferencesResult.value.session_alerts_enabled);
       logger.info("member_data_refreshed");
-    } catch (reason) {
-      setError(reason instanceof Error ? reason.message : "Unable to refresh attendance.");
     } finally {
+      refreshing.current = false;
       setIsRefreshing(false);
     }
   }
 
   function addRecord(record: AttendanceRecord) {
-    setRecords((current) => current.some((item) => item.sessionId === record.sessionId) ? current : [record, ...current]);
+    setRecords((current) =>
+      current.some((item) => item.sessionId === record.sessionId)
+        ? current
+        : [record, ...current],
+    );
   }
 
   function setNotificationsEnabled(enabled: boolean) {
     setNotifications(enabled);
     void memberApi.updatePreferences(enabled).catch((reason) => {
       setNotifications(!enabled);
-      setError(reason instanceof Error ? reason.message : "Unable to update alerts.");
+      setError(
+        reason instanceof Error ? reason.message : "Unable to update alerts.",
+      );
     });
   }
 
   function dismissSessionAlert() {
-    if (activeSession) setDismissedSessionIds((ids) => ids.includes(activeSession.id) ? ids : [...ids, activeSession.id]);
+    if (activeSession)
+      setDismissedSessionIds((ids) =>
+        ids.includes(activeSession.id) ? ids : [...ids, activeSession.id],
+      );
   }
 
   function setHistoryFilters(filters: HistoryFilters) {
     setFilters(filters);
   }
 
-  const value = useMemo(() => ({
-    records: member ? records : [],
-    sessions: member ? sessions : [],
-    error,
-    now,
-    isOnline,
-    isRefreshing,
-    isHydrated,
-    notificationsEnabled,
-    activeSession,
-    sessionAlertVisible: Boolean(notificationsEnabled && activeSession && !dismissedSessionIds.includes(activeSession.id)),
-    historyFilters,
-    refresh,
-    addRecord,
-    setNotificationsEnabled,
-    dismissSessionAlert,
-    setHistoryFilters,
-    clearHistoryFilters: () => setFilters(DEFAULT_FILTERS),
-  }), [member, records, sessions, error, now, isOnline, isRefreshing, isHydrated, notificationsEnabled, activeSession, dismissedSessionIds, historyFilters, dismissSessionAlert]);
+  const value = useMemo(
+    () => ({
+      records: member ? records : [],
+      sessions: member ? sessions : [],
+      error,
+      now,
+      isOnline,
+      isRefreshing,
+      isHydrated,
+      notificationsEnabled,
+      activeSession,
+      sessionAlertVisible: Boolean(
+        notificationsEnabled &&
+        activeSession &&
+        !dismissedSessionIds.includes(activeSession.id),
+      ),
+      historyFilters,
+      refresh,
+      addRecord,
+      setNotificationsEnabled,
+      dismissSessionAlert,
+      setHistoryFilters,
+      clearHistoryFilters: () => setFilters(DEFAULT_FILTERS),
+    }),
+    [
+      member,
+      records,
+      sessions,
+      error,
+      now,
+      isOnline,
+      isRefreshing,
+      isHydrated,
+      notificationsEnabled,
+      activeSession,
+      dismissedSessionIds,
+      historyFilters,
+      dismissSessionAlert,
+    ],
+  );
 
   return <MemberContext value={value}>{children}</MemberContext>;
 }

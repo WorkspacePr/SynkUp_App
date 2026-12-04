@@ -1,7 +1,7 @@
 import { Ionicons } from "@expo/vector-icons";
 import { CameraView, type BarcodeScanningResult, useCameraPermissions } from "expo-camera";
 import { router } from "expo-router";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { ActivityIndicator, useWindowDimensions } from "react-native";
 import { Button } from "@/src/components/ui/button";
 import { createIdempotencyKey, verifyAttendance } from "@/src/services/attendance";
@@ -12,9 +12,11 @@ import { Pressable, ScrollView, Text, View } from "@/src/tw";
 export default function ScannerScreen() {
   const [permission, requestPermission] = useCameraPermissions();
   const [processing, setProcessing] = useState(false);
+  const scanLocked = useRef(false);
   const [torch, setTorch] = useState(false);
   const { width, height } = useWindowDimensions();
-  const { isOnline, addRecord } = useMember();
+  const { isOnline, addRecord, activeSession, records } = useMember();
+  const recorded = activeSession && records.find((record) => String(record.sessionId) === String(activeSession.id) && (record.status === "Present" || record.status === "Late"));
   const scanFrameSize = Math.max(220, Math.min(288, width - 56, height * 0.4));
 
   function closeScanner() {
@@ -23,7 +25,8 @@ export default function ScannerScreen() {
   }
 
   async function processPayload(payload: string) {
-    if (processing) return;
+    if (scanLocked.current || recorded) return;
+    scanLocked.current = true;
     if (!isOnline) {
       router.replace({ pathname: "/scan-result", params: { status: "network", payload, key: createIdempotencyKey() } });
       return;
@@ -90,7 +93,8 @@ export default function ScannerScreen() {
         facing="back"
         enableTorch={torch}
         barcodeScannerSettings={{ barcodeTypes: ["qr"] }}
-        onBarcodeScanned={processing ? undefined : handleBarcode}
+        active={!processing && !recorded}
+        onBarcodeScanned={processing || recorded ? undefined : handleBarcode}
       />
       <View className="absolute inset-0 px-6 pb-10 pt-14">
         <View className="flex-row items-center justify-between">
@@ -107,11 +111,12 @@ export default function ScannerScreen() {
             className="items-center justify-center rounded-card border-[3px] border-brand-500"
             style={{ width: scanFrameSize, height: scanFrameSize, borderCurve: "continuous" }}
           >
-            {processing ? <ActivityIndicator color="white" size="large" /> : null}
+            {processing ? <View className="items-center rounded-control bg-black/75 p-6"><Ionicons name="checkmark-circle" size={34} color="#5EEAD4" /><ActivityIndicator color="white" size="large" /></View> : null}
           </View>
           <Text accessibilityLiveRegion="polite" className="mt-8 rounded-full bg-black/70 px-5 py-3 text-center text-sm font-bold text-white">
             {processing ? "Verifying securely…" : "Position the QR code inside the frame"}
           </Text>
+          {recorded ? <Button label="View attendance record" className="mt-5" onPress={() => router.replace({ pathname: "/attendance/[id]", params: { id: recorded.id } })} /> : null}
         </View>
       </View>
     </View>

@@ -3,6 +3,7 @@ import type { Session } from "@/src/data/mock";
 export type SessionState = "active" | "upcoming" | "ended";
 
 export function getSessionState(session: Session, at = Date.now()): SessionState {
+  if (session.state) return session.state;
   const starts = new Date(session.startsAt).getTime();
   const ends = new Date(session.endsAt).getTime();
   if (at < starts) return "upcoming";

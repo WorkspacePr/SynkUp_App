@@ -27,7 +27,7 @@ export default function ScanResultScreen() {
   const params = useLocalSearchParams<{ status?: string; payload?: string; key?: string; recordId?: string }>();
   const [status, setStatus] = useState(params.status ?? "server_error");
   const [loading, setLoading] = useState(false);
-  const { records, addRecord, isOnline } = useMember();
+  const { records, addRecord, isOnline, refresh } = useMember();
   const success = status === "success";
   const failure = success ? null : failures[status as keyof typeof failures] ?? failures.invalid_qr;
   const record = params.recordId ? records.find((item) => item.id === params.recordId) : undefined;
@@ -37,6 +37,10 @@ export default function ScanResultScreen() {
   useEffect(() => {
     if (success && process.env.EXPO_OS === "ios") void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
   }, [success]);
+
+  useEffect(() => {
+    if (status === "success" || status === "duplicate") void refresh();
+  }, [status]);
 
   async function retry() {
     if (!params.payload || !params.key || !isOnline) {

@@ -1,8 +1,8 @@
 import { Ionicons } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
 import { Image } from "expo-image";
-import { router } from "expo-router";
-import { useEffect } from "react";
+import { router, useFocusEffect } from "expo-router";
+import { useCallback, useEffect } from "react";
 import { RefreshControl, useWindowDimensions } from "react-native";
 import Animated, { FadeInDown } from "react-native-reanimated";
 import { RecordCard } from "@/src/components/attendance/record-card";
@@ -68,6 +68,14 @@ export default function HomeScreen() {
   const absent = orderedRecords.filter((item) => item.status === "Absent").length;
   const attendanceRate = orderedRecords.length ? Math.round(((present + late) / orderedRecords.length) * 100) : 0;
   const latestRecord = orderedRecords[0];
+  const activeRecord = activeSession && orderedRecords.find((record) => String(record.sessionId) === String(activeSession.id) && (record.status === "Present" || record.status === "Late"));
+
+  useFocusEffect(useCallback(() => {
+    if (!member) return;
+    void refresh();
+    const timer = setInterval(() => { void refresh(); }, 30000);
+    return () => clearInterval(timer);
+  }, [member?.user.user_id]));
 
   useEffect(() => {
     if (!sessionAlertVisible) return;
@@ -110,7 +118,7 @@ export default function HomeScreen() {
       ) : null}
       {error ? <Text accessibilityRole="alert" className="text-sm font-semibold text-red-700">{error}</Text> : null}
 
-      {notificationsEnabled && activeSession && sessionAlertVisible ? (
+      {notificationsEnabled && activeSession && !activeRecord && sessionAlertVisible ? (
         <Animated.View entering={reducedMotion ? undefined : FadeInDown.duration(250)} accessibilityRole="alert" className="flex-row items-center gap-3 rounded-control border border-brand-100 bg-brand-50 p-4">
           <View className="h-10 w-10 items-center justify-center rounded-full bg-white">
             <Ionicons accessibilityElementsHidden name="notifications" size={20} color="#0D9488" />
@@ -125,7 +133,7 @@ export default function HomeScreen() {
         </Animated.View>
       ) : null}
 
-      {isRefreshing ? <HomeSkeleton /> : primarySession ? (
+      {isRefreshing && !sessions.length && !error ? <HomeSkeleton /> : primarySession ? (
         <View className={`overflow-hidden rounded-card border p-5 ${activeSession ? "border-brand-100 bg-white" : "border-line bg-white"}`} style={{ borderCurve: "continuous", boxShadow: "0 8px 24px rgba(30, 41, 56, 0.07)" }}>
           <View className="flex-row items-center justify-between">
             <View className={`rounded-full px-3 py-1.5 ${activeSession ? "bg-brand-500" : "bg-slate-100"}`}>
@@ -137,7 +145,12 @@ export default function HomeScreen() {
           <Text className="mt-1.5 text-sm text-slate-500">{primarySession.audience}</Text>
           <View className="my-5 h-px bg-line" />
           <SessionMeta session={primarySession} />
-          {activeSession ? (
+          {activeSession && activeRecord ? (
+            <Pressable accessibilityRole="button" onPress={() => router.push({ pathname: "/attendance/[id]", params: { id: activeRecord.id } })} className="mt-5 min-h-14 flex-row items-center justify-center gap-2 rounded-control bg-green-50 px-4 active:opacity-70">
+              <Ionicons accessibilityElementsHidden name="checkmark-circle" size={22} color="#15803D" />
+              <Text className="text-base font-bold text-green-800">Attendance recorded · View details</Text>
+            </Pressable>
+          ) : activeSession ? (
             <Pressable
               accessibilityRole="button"
               accessibilityLabel={isOnline ? "Scan attendance QR code" : "Scanner unavailable while offline"}

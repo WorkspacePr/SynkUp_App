@@ -18,6 +18,7 @@ export type Session = {
   manager: string;
   startsAt: string;
   endsAt: string;
+  state?: "active" | "upcoming" | "ended";
 };
 
 export const currentUser = {
