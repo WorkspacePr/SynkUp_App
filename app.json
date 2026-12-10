@@ -14,7 +14,7 @@
       "package": "com.synkup.app",
       "adaptiveIcon": {
         "backgroundColor": "#FFFFFF",
-        "foregroundImage": "./assets/images/synkup-logo.png",
+        "foregroundImage": "./assets/images/synkup-android-foreground.png",
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false
