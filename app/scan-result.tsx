@@ -20,17 +20,18 @@ const failures: Partial<Record<ScanFailure, { title: string; message: string; ic
   wrong_org: { title: "Code belongs to another organisation", message: "Confirm that you’re signed in to the correct SynkUp organisation.", icon: "business-outline" },
   ineligible: { title: "You’re not eligible for this session", message: "This session is limited to members of its assigned audience.", icon: "person-remove-outline" },
   network: { title: "We couldn’t verify attendance", message: "Reconnect and try again. Nothing has been recorded yet.", icon: "cloud-offline-outline" },
-  server_error: { title: "SynkUp is temporarily unavailable", message: "Your scan is safe to retry. The same request key prevents a duplicate record.", icon: "warning-outline" },
+  server_error: { title: "SynkUp is temporarily unavailable", message: "We could not confirm your attendance. Please try again when the connection is stable.", icon: "warning-outline" },
 };
 
 export default function ScanResultScreen() {
   const params = useLocalSearchParams<{ status?: string; payload?: string; key?: string; recordId?: string }>();
   const [status, setStatus] = useState(params.status ?? "server_error");
   const [loading, setLoading] = useState(false);
+  const [resultRecordId, setResultRecordId] = useState(params.recordId);
   const { records, addRecord, isOnline, refresh } = useMember();
   const success = status === "success";
   const failure = success ? null : failures[status as keyof typeof failures] ?? failures.invalid_qr;
-  const record = params.recordId ? records.find((item) => item.id === params.recordId) : undefined;
+  const record = resultRecordId ? records.find((item) => item.id === resultRecordId) : undefined;
   const canRetry = status === "network" || status === "server_error";
   const reducedMotion = useReducedMotion();
 
@@ -51,7 +52,8 @@ export default function ScanResultScreen() {
     try {
       const result = await verifyAttendance(params.payload, params.key);
       setStatus(result.status);
-      if (result.status === "success") addRecord(result.record);
+      if (result.status === "success") { addRecord(result.record); setResultRecordId(result.record.id); }
+      else if (result.status === "duplicate") setResultRecordId(result.existingRecordId);
     } catch (error) {
       logger.error(error, { flow: "attendance_retry" });
       setStatus("server_error");
@@ -67,6 +69,7 @@ export default function ScanResultScreen() {
       contentContainerClassName="flex-grow px-6 pb-10 pt-16"
     >
       <View className="flex-1 items-center justify-center py-8">
+        <Text className="mb-5 text-sm font-bold uppercase tracking-wider text-brand-700">ATTENDANCE CHECK</Text>
         <Animated.View entering={reducedMotion ? undefined : ZoomIn.duration(300)} className={`mb-7 h-24 w-24 items-center justify-center rounded-full ${success ? "bg-green-50" : status === "expired" || status === "closed" ? "bg-amber-50" : "bg-red-50"}`}>
           <Ionicons name={success ? "checkmark-circle" : failure!.icon} size={52} color={success ? "#15803D" : status === "expired" || status === "closed" ? "#B45309" : "#B91C1C"} />
         </Animated.View>
@@ -86,7 +89,7 @@ export default function ScanResultScreen() {
           <View accessibilityRole="alert" className="w-full flex-row gap-3 rounded-control bg-amber-50 p-4">
             <Ionicons accessibilityElementsHidden name="information-circle-outline" size={21} color="#B45309" />
             <Text className="flex-1 text-sm leading-5 text-amber-900">
-              Attendance was accepted, but the exact confirmation details are unavailable. Refresh History before relying on a record.
+              Check History for your confirmed attendance details.
             </Text>
           </View>
         ) : null}

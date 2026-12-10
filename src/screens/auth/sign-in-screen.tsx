@@ -216,7 +216,7 @@ export function SignInScreen() {
               />
             </View>
 
-            <Pressable accessibilityRole="button" onPress={() => router.push("/forgot-password")} className="mb-5 mt-2 min-h-11 items-end justify-center active:opacity-60">
+            <Pressable accessibilityRole="button" onPress={() => router.push({ pathname: "/forgot-password", params: { organisation: organization?.subdomain ?? subdomainFromInput(organisationQuery) } })} className="mb-5 mt-2 min-h-11 items-end justify-center active:opacity-60">
               <Text className="font-bold text-brand-600">Forgot password?</Text>
             </Pressable>
             <Button label="Sign in securely" loading={loading} onPress={signIn} />

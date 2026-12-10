@@ -1,7 +1,9 @@
 import { Ionicons } from "@expo/vector-icons";
+import { ScreenHeading } from "@/src/components/ui/screen-section";
 import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useState } from "react";
 import type { AttendanceRecord } from "@/src/data/mock";
+import { attendanceStatusStyle } from "@/src/components/attendance/status-style";
 import { memberApi } from "@/src/services/attendance";
 import { Pressable, ScrollView, Text, View } from "@/src/tw";
 import { useMember } from "@/src/state/member-context";
@@ -44,22 +46,20 @@ export default function AttendanceDetailScreen() {
     );
   }
 
-  const status = record.status === "Present"
-    ? { color: "#15803D", surface: "bg-green-50", icon: "checkmark-circle" as const, description: "Attendance confirmed as present" }
-    : record.status === "Late"
-      ? { color: "#B45309", surface: "bg-amber-50", icon: "time" as const, description: "Attendance confirmed as late" }
-      : { color: "#B91C1C", surface: "bg-red-50", icon: "close-circle" as const, description: "Attendance marked absent" };
+  const status = attendanceStatusStyle[record.status];
 
   return (
-    <ScrollView className="flex-1 bg-canvas" contentInsetAdjustmentBehavior="automatic" contentContainerClassName="px-5 py-6">
+    <ScrollView className="flex-1 bg-canvas" contentInsetAdjustmentBehavior="automatic" contentContainerClassName="px-5 pb-10 pt-7">
+      <ScreenHeading eyebrow="Your attendance" title="Record details" className="mb-5" />
       <View accessibilityLabel={status.description} className="mb-6 items-center rounded-card border border-line bg-white p-6">
         <View className={`h-16 w-16 items-center justify-center rounded-full ${status.surface}`}>
           <Ionicons accessibilityElementsHidden importantForAccessibility="no-hide-descendants" name={status.icon} size={34} color={status.color} />
         </View>
         <Text className="mt-4 text-lg font-bold" style={{ color: status.color }}>{record.status}</Text>
-        <Text className="mt-1 text-sm text-slate-500">Server-confirmed attendance</Text>
+        <Text className="mt-1 text-sm text-slate-500">Your session attendance</Text>
       </View>
 
+      <Text className="mb-3 text-sm font-bold text-secondary">Session information</Text>
       <View className="rounded-card border border-line bg-white px-5">
         <Row label="Session" value={record.sessionName} />
         <Row label="Audience" value={record.audience} />
@@ -73,7 +73,7 @@ export default function AttendanceDetailScreen() {
       <View className="mt-5 flex-row gap-3 rounded-control bg-brand-50 p-4">
         <Ionicons accessibilityElementsHidden importantForAccessibility="no-hide-descendants" name="shield-checkmark-outline" size={22} color="#0D9488" />
         <Text className="flex-1 text-sm leading-5 text-brand-700">
-          This record was confirmed by the SynkUp server and cannot be edited from the member app.
+          Need a correction? Contact your organisation administrator and share the reference number above.
         </Text>
       </View>
     </ScrollView>

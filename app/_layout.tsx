@@ -1,8 +1,9 @@
 import "../global.css";
-import { Stack } from "expo-router";
+import { router, Stack } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import "react-native-reanimated";
 import { AppErrorBoundary } from "@/src/components/reliability/app-error-boundary";
+import { AppHeader } from "@/src/components/ui/app-header";
 import { MemberProvider } from "@/src/state/member-context";
 import { AuthProvider } from "@/src/state/auth-context";
 import { useReducedMotion } from "@/src/hooks/use-reduced-motion";
@@ -18,7 +19,7 @@ export default function RootLayout() {
       <AppErrorBoundary>
         <AuthProvider>
         <MemberProvider>
-          <Stack screenOptions={{ headerShown: false, animation: reducedMotion ? "none" : "fade" }}>
+          <Stack screenOptions={{ headerShown: false, animation: reducedMotion ? "none" : "fade", header: ({ options, navigation }) => <AppHeader destination={options.title ?? "Back"} onBack={() => navigation.canGoBack() ? navigation.goBack() : router.replace("/(tabs)" )} /> }}>
             <Stack.Screen name="index" />
             <Stack.Screen name="sign-in" />
             <Stack.Screen name="account-restricted" options={{ headerShown: true, title: "Account access", headerBackVisible: false }} />

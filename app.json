@@ -29,11 +29,11 @@
         "expo-splash-screen",
         {
           "image": "./assets/images/synkup-logo.png",
-          "imageWidth": 156,
+          "imageWidth": 112,
           "resizeMode": "contain",
-          "backgroundColor": "#FFFFFF",
+          "backgroundColor": "#F7F9F9",
           "dark": {
-            "backgroundColor": "#FFFFFF"
+            "backgroundColor": "#F7F9F9"
           }
         }
       ],

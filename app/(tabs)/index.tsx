@@ -93,7 +93,7 @@ export default function HomeScreen() {
       className="flex-1 bg-canvas"
       contentInsetAdjustmentBehavior="automatic"
       refreshControl={<RefreshControl refreshing={isRefreshing} onRefresh={refresh} tintColor="#0D9488" colors={["#0D9488"]} />}
-      contentContainerClassName="gap-6 px-5 pb-9 pt-14"
+      contentContainerClassName="gap-6 px-5 pb-10 pt-14"
     >
       <View className="flex-row items-center justify-between">
         <View className="flex-row items-center gap-3">
@@ -133,15 +133,20 @@ export default function HomeScreen() {
         </Animated.View>
       ) : null}
 
+      <View className="gap-1">
+        <Text className="text-sm font-bold uppercase tracking-wider text-brand-700">YOUR SESSIONS</Text>
+        <Text accessibilityRole="header" className="text-2xl font-bold text-secondary">{activeSession ? "Happening now" : "Coming up"}</Text>
+      </View>
+
       {isRefreshing && !sessions.length && !error ? <HomeSkeleton /> : primarySession ? (
-        <View className={`overflow-hidden rounded-card border p-5 ${activeSession ? "border-brand-100 bg-white" : "border-line bg-white"}`} style={{ borderCurve: "continuous", boxShadow: "0 8px 24px rgba(30, 41, 56, 0.07)" }}>
+        <View className={`overflow-hidden rounded-card border p-6 ${activeSession ? "border-brand-100 bg-white" : "border-line bg-white"}`} style={{ borderCurve: "continuous", boxShadow: "0 8px 24px rgba(30, 41, 56, 0.07)" }}>
           <View className="flex-row items-center justify-between">
             <View className={`rounded-full px-3 py-1.5 ${activeSession ? "bg-brand-500" : "bg-slate-100"}`}>
               <Text className={`text-xs font-bold uppercase tracking-wider ${activeSession ? "text-white" : "text-slate-600"}`}>{activeSession ? "Active now" : "Upcoming"}</Text>
             </View>
             <Text className={`text-sm font-bold ${activeSession ? "text-brand-700" : "text-slate-500"}`}>{sessionCountdown(primarySession, now)}</Text>
           </View>
-          <Text selectable className="mt-5 text-[22px] font-bold leading-7 text-secondary">{primarySession.name}</Text>
+          <Text selectable className="mt-6 text-[25px] font-bold leading-8 text-secondary">{primarySession.name}</Text>
           <Text className="mt-1.5 text-sm text-slate-500">{primarySession.audience}</Text>
           <View className="my-5 h-px bg-line" />
           <SessionMeta session={primarySession} />

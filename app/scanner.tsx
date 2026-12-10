@@ -76,7 +76,8 @@ export default function ScannerScreen() {
           <View className="mb-7 h-24 w-24 items-center justify-center rounded-full bg-brand-50">
             <Ionicons accessibilityElementsHidden name="camera-outline" size={44} color="#0D9488" />
           </View>
-          <Text accessibilityRole="header" className="text-center text-2xl font-bold text-secondary">Camera access</Text>
+          <Text className="text-sm font-bold uppercase tracking-wider text-brand-700">SCAN ATTENDANCE</Text>
+          <Text accessibilityRole="header" className="mt-2 text-center text-3xl font-bold text-secondary">Allow camera access</Text>
           <Text className="mb-8 mt-3 text-center text-base leading-6 text-slate-500">
             SynkUp uses your camera only to scan live attendance QR codes.
           </Text>
@@ -101,20 +102,21 @@ export default function ScannerScreen() {
           <Pressable accessibilityLabel="Close scanner" onPress={closeScanner} className="h-12 w-12 items-center justify-center rounded-full bg-black/60">
             <Ionicons name="chevron-back" size={26} color="white" />
           </Pressable>
-          <Text className="font-bold text-white">Scan attendance</Text>
+          <Text accessibilityRole="header" className="text-lg font-bold text-white">Scan attendance</Text>
           <Pressable accessibilityLabel={torch ? "Turn torch off" : "Turn torch on"} onPress={() => setTorch((value) => !value)} className="h-12 w-12 items-center justify-center rounded-full bg-black/60">
             <Ionicons name={torch ? "flash" : "flash-off"} size={23} color="white" />
           </Pressable>
         </View>
         <View className="flex-1 items-center justify-center">
           <View
-            className="items-center justify-center rounded-card border-[3px] border-brand-500"
+            accessibilityLabel="QR code scanning area"
+            className={`items-center justify-center rounded-card border-[3px] ${recorded ? "border-green-400" : processing ? "border-teal-200" : "border-brand-500"}`}
             style={{ width: scanFrameSize, height: scanFrameSize, borderCurve: "continuous" }}
           >
-            {processing ? <View className="items-center rounded-control bg-black/75 p-6"><Ionicons name="checkmark-circle" size={34} color="#5EEAD4" /><ActivityIndicator color="white" size="large" /></View> : null}
+            {processing ? <View className="items-center gap-3 rounded-control bg-black/80 p-6"><Ionicons name="checkmark-circle" size={34} color="#5EEAD4" /><ActivityIndicator color="white" size="large" /></View> : null}
           </View>
           <Text accessibilityLiveRegion="polite" className="mt-8 rounded-full bg-black/70 px-5 py-3 text-center text-sm font-bold text-white">
-            {processing ? "Verifying securely…" : "Position the QR code inside the frame"}
+            {processing ? "Verifying securely…" : "Place the live QR code inside the frame"}
           </Text>
           {recorded ? <Button label="View attendance record" className="mt-5" onPress={() => router.replace({ pathname: "/attendance/[id]", params: { id: recorded.id } })} /> : null}
         </View>

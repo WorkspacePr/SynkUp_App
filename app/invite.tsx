@@ -128,9 +128,9 @@ export default function InviteScreen() {
           </View>
         </View>
 
-        <View accessibilityRole="alert" className="flex-row gap-3 rounded-control bg-amber-50 p-4">
-          <Ionicons accessibilityElementsHidden name="information-circle-outline" size={22} color="#B45309" />
-          <Text className="flex-1 text-sm leading-5 text-amber-800">Your password is sent only to the secure account-setup endpoint.</Text>
+        <View className="flex-row gap-3 rounded-control bg-brand-50 p-4">
+          <Ionicons accessibilityElementsHidden name="shield-checkmark-outline" size={22} color="#0D9488" />
+          <Text className="flex-1 text-sm leading-5 text-brand-700">This invitation is for your account. Choose a password you will remember and keep private.</Text>
         </View>
 
         <View className="gap-5">
@@ -174,9 +174,6 @@ export default function InviteScreen() {
 
         {error ? <Text accessibilityRole="alert" className="text-sm font-semibold text-red-700">{error}</Text> : null}
         <Button label="Complete account setup" loading={loading} disabled={!valid} onPress={completeSetup} />
-        <Text className="text-center text-xs leading-5 text-slate-400">
-          The invitation token should expire after first use and must never contain the password.
-        </Text>
       </KeyboardAwareScrollView>
   );
 }

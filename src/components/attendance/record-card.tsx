@@ -1,6 +1,7 @@
 import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
 import type { AttendanceRecord } from "@/src/data/mock";
+import { attendanceStatusStyle } from "@/src/components/attendance/status-style";
 import { formatDateTime } from "@/src/utils/date";
 import { Pressable, Text, View } from "@/src/tw";
 
@@ -36,27 +37,7 @@ export function RecordCard({
   record: AttendanceRecord;
   highlightQuery?: string;
 }) {
-  const status =
-    record.status === "Present"
-      ? {
-          surface: "bg-green-50",
-          text: "text-success",
-          icon: "checkmark-circle" as const,
-          color: "#15803D",
-        }
-      : record.status === "Late"
-        ? {
-            surface: "bg-amber-50",
-            text: "text-warning",
-            icon: "time" as const,
-            color: "#B45309",
-          }
-        : {
-            surface: "bg-red-50",
-            text: "text-red-700",
-            icon: "close-circle" as const,
-            color: "#B91C1C",
-          };
+  const status = attendanceStatusStyle[record.status];
   return (
     <Pressable
       accessibilityRole="button"
@@ -64,7 +45,7 @@ export function RecordCard({
       onPress={() =>
         router.push({ pathname: "/attendance/[id]", params: { id: record.id } })
       }
-      className="min-h-22 flex-row items-center gap-3 rounded-control border border-line bg-white p-4 active:opacity-70"
+      className="min-h-22 flex-row items-center gap-3 rounded-card border border-line bg-white p-5 active:opacity-70"
       style={{ borderCurve: "continuous" }}
     >
       <View

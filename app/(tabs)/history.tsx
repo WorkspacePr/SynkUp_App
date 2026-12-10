@@ -3,6 +3,7 @@ import { router } from "expo-router";
 import { useMemo, useState } from "react";
 import { SectionList, useWindowDimensions } from "react-native";
 import { RecordCard } from "@/src/components/attendance/record-card";
+import { ScreenHeading } from "@/src/components/ui/screen-section";
 import { useMember } from "@/src/state/member-context";
 import { monthLabel } from "@/src/utils/date";
 import { Pressable, Text, TextInput, View } from "@/src/tw";
@@ -56,15 +57,7 @@ export default function HistoryScreen() {
 
   return (
     <View className="flex-1 bg-canvas px-5 pt-14">
-      <Text
-        accessibilityRole="header"
-        className="text-3xl font-bold tracking-tight text-secondary"
-      >
-        Attendance history
-      </Text>
-      <Text className="mb-5 mt-1 text-sm text-slate-500">
-        Your confirmed attendance records.
-      </Text>
+      <ScreenHeading eyebrow="Your activity" title="Attendance history" description="Your confirmed attendance records." className="mb-5" />
 
       <View className="mb-3 flex-row gap-3">
         <View className="h-14 flex-1 flex-row items-center rounded-control border border-line bg-white px-4">
